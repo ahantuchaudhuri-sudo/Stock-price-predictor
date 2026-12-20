@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock Price Predictor</title>
+<meta name="claude:search" content="A preview of an LSTM stock price predictor styled like a nautical forecast chart. Pick a ticker, set the history window and training share, and see actual versus predicted prices plus a widening cone of uncertainty for the next ten trading days. Uses simulated prices. Resembles a hurricane track map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap">
+<style>
+:root{
+  --bg:#d7e9e4;--paper:#eaf4f0;--ink:#0d2b45;--muted:#4b6a78;--line:#b4cfc9;
+  --actual:#0d2b45;--pred:#c2185b;--cone:#c2185b;--zone:#dcebe6;--good:#17704a;--warn:#9a4d00;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#07141f;--paper:#0e2236;--ink:#d8eaf2;--muted:#8fb0c0;--line:#1f3d55;
+  --actual:#8fd0f0;--pred:#ff6fa5;--cone:#ff6fa5;--zone:#12304a;--good:#5fd39a;--warn:#f0a050;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#07141f;--paper:#0e2236;--ink:#d8eaf2;--muted:#8fb0c0;--line:#1f3d55;
+  --actual:#8fd0f0;--pred:#ff6fa5;--cone:#ff6fa5;--zone:#12304a;--good:#5fd39a;--warn:#f0a050;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:26px 16px 40px}
+h1{font:700 clamp(30px,6vw,46px)/1.05 "Fraunces",Georgia,serif;margin:0 0 8px;letter-spacing:-.015em}
+.sub{color:var(--muted);margin:0 0 20px;max-width:60ch}
+.sheet{background:var(--paper);border:2px solid var(--ink);border-radius:4px;padding:14px;box-shadow:6px 6px 0 var(--ink)}
+.controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;padding-bottom:14px;margin-bottom:12px;border-bottom:1px dashed var(--line)}
+.ctl label,.ctl legend{display:block;font-size:14px;font-weight:600;margin-bottom:5px;padding:0}
+fieldset{border:0;margin:0;padding:0}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font:inherit;font-weight:600;padding:7px 14px;border-radius:99px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.pill[aria-checked=true]{background:var(--ink);color:var(--paper)}
+input[type=range]{width:150px;accent-color:var(--pred)}
+.val{color:var(--muted);font-weight:500;margin-left:6px}
+.go{font:inherit;font-weight:700;padding:9px 18px;border:2px solid var(--pred);background:var(--pred);color:#fff;border-radius:4px;cursor:pointer;margin-left:auto}
+.go:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--pred);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
+.top b{font:700 24px "Fraunces",Georgia,serif}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.readout{min-height:24px;font-size:14px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;border:2px solid var(--ink)}
+.stat{padding:10px 14px;border-right:2px solid var(--ink)}
+.stat:last-child{border-right:0}
+.stat small{display:block;color:var(--muted)}
+.stat strong{font:700 28px "Fraunces",Georgia,serif}
+@media(max-width:600px){.stats{grid-template-columns:1fr}.stat{border-right:0;border-bottom:2px solid var(--ink)}.stat:last-child{border-bottom:0}.go{margin-left:0}}
+.verdict{margin:12px 0 0;padding:10px 14px;background:var(--zone);border-left:5px solid var(--warn)}
+.verdict.win{border-left-color:var(--good)}
+.fx{transform-box:fill-box;transform-origin:left center;animation:grow 1s ease-out both}
+.ln{stroke-dasharray:1;animation:draw 1.1s ease-out both}
+@keyframes grow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.fx,.ln{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stock Price Predictor</h1>
+  <p class="sub">Drawn like a storm track. The line is the best guess for tomorrow, and the cone widens because the further ahead you look, the less anyone can know. Prices here are simulated; your Python script uses real Yahoo Finance data.</p>
+  <div class="sheet">
+    <div class="controls">
+      <fieldset class="ctl"><legend>Stock</legend><div class="pills" id="pills" role="radiogroup" aria-label="Stock"></div></fieldset>
+      <div class="ctl"><label for="w">History window<span class="val" id="wv">60 days</span></label><input id="w" type="range" min="20" max="120" step="10" value="60"></div>
+      <div class="ctl"><label for="s">Training share<span class="val" id="sv">80%</span></label><input id="s" type="range" min="60" max="90" step="5" value="80"></div>
+      <button class="go" id="run">Train again</button>
+    </div>
+    <div class="top"><b id="title">AAPL</b>
+      <div class="legend"><span><i style="background:var(--actual)"></i>Actual</span><span><i style="background:var(--pred)"></i>Model’s guess</span><span><i style="background:var(--cone);opacity:.35"></i>Next 10 days, likely range</span></div></div>
+    <svg id="chart" viewBox="0 0 900 360" role="img" aria-label="Actual and predicted prices with a forecast cone for the next ten trading days"></svg>
+    <div class="readout" id="readout">Move across the chart to read a day. Drag into the cone to see the likely range.</div>
+    <div class="stats">
+      <div class="stat"><small>Model error (RMSE)</small><strong id="m1">–</strong></div>
+      <div class="stat"><small>“Same as yesterday” error</small><strong id="m2">–</strong></div>
+      <div class="stat"><small>Estimate for next day</small><strong id="m3">–</strong></div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+  </div>
+</div>
+<script>
+const START={AAPL:[190,.016],MSFT:[420,.015],GOOGL:[170,.018],TSLA:[250,.032]};
+const N=900,F=10,TOT=N-1+F;let runId=1,V=null,tk="AAPL";
+const $=id=>document.getElementById(id);
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function norm(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.2831853*r())}
+function dates(){const d=[];let c=new Date();while(d.length<N){if(c.getDay()%6)d.unshift(new Date(c));c.setDate(c.getDate()-1)}
+  let f=new Date(d[N-1]);for(let k=0;k<F;){f.setDate(f.getDate()+1);if(f.getDay()%6){d.push(new Date(f));k++}}return d}
+function prices(t){const [end,vol]=START[t];const r=rng([...t].reduce((a,c)=>a*31+c.charCodeAt(0),7));
+  const p=[100];for(let i=1;i<N;i++)p.push(p[i-1]*Math.exp(.0004+vol*norm(r)));const k=end/p[N-1];return p.map(x=>x*k)}
+const fmt=x=>"$"+x.toFixed(2),dd=(d,o)=>d.toLocaleDateString(undefined,o);
+function run(){
+  const W=+$("w").value,fr=+$("s").value/100,p=prices(tk),D=dates(),vol=START[tk][1],sp=Math.floor(N*fr),r=rng(runId*977+W);
+  const a=2/(W/4+1),ema=[p[0]];for(let i=1;i<N;i++)ema.push(a*p[i]+(1-a)*ema[i-1]);
+  const pred=[];for(let i=sp;i<N;i++)pred.push(p[i-1]+.5*(ema[i-1]-p[i-1])+.6*vol*p[i-1]*norm(r));
+  let se=0,sn=0;for(let i=sp;i<N;i++){se+=(pred[i-sp]-p[i])**2;sn+=(p[i-1]-p[i])**2}
+  const L=N-sp,rmse=Math.sqrt(se/L),naive=Math.sqrt(sn/L),next=p[N-1]+.5*(ema[N-1]-p[N-1])+.6*vol*p[N-1]*norm(r);
+  V={p,D,sp,pred,next,sig:vol*p[N-1],s0:Math.max(0,sp-40)};
+  $("title").textContent=tk;$("m1").textContent=fmt(rmse);$("m2").textContent=fmt(naive);$("m3").textContent=fmt(next);
+  const win=rmse<naive,ch=(next/p[N-1]-1)*100,vd=$("verdict");vd.className="verdict"+(win?" win":"");
+  vd.textContent=(win?"On the test days the model beat the “same as yesterday” baseline, so it added something.":"On the test days the model did not beat the “same as yesterday” baseline. That is common: stock prices are very hard to predict.")+" The next-day estimate is "+(ch>=0?"+":"")+ch.toFixed(2)+"% from the last close.";
+  draw()}
+function draw(){
+  const {p,D,sp,pred,next,sig,s0}=V,W=900,H=360,l=52,rt=14,t=14,b=30;
+  const x=i=>l+(W-l-rt)*(i-s0)/(TOT-s0);
+  const lo=Math.min(...p.slice(s0),...pred,next-2*sig*Math.sqrt(F))*.98,hi=Math.max(...p.slice(s0),...pred,next+2*sig*Math.sqrt(F))*1.02;
+  const y=v=>t+(H-t-b)*(1-(v-lo)/(hi-lo)),pt=(i,v)=>x(i).toFixed(1)+" "+y(v).toFixed(1);
+  let s=`<rect x="${x(sp)}" y="${t}" width="${x(N-1)-x(sp)}" height="${H-t-b}" fill="var(--zone)"/>`;
+  s+=`<text x="${x(sp)+6}" y="${t+14}" font-size="11" fill="var(--muted)">Test days the model never saw</text>`;
+  s+=`<text x="${x(N-1)+6}" y="${H-b-6}" font-size="11" fill="var(--muted)">Next 10 days</text>`;
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+=`<line x1="${l}" x2="${W-rt}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v)}</text>`}
+  [0,.33,.66,1].forEach(f=>{const i=Math.round(s0+(N-1-s0)*f);s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${f==0?"start":f==1?"end":"middle"}" font-size="11" fill="var(--muted)">${dd(D[i],{month:"short",year:"2-digit"})}</text>`});
+  const poly=m=>{let u="",d="";for(let k=1;k<=F;k++){const e=m*sig*Math.sqrt(k);u+=" L"+pt(N-1+k,next+e);d=" L"+pt(N-1+k,next-e)+d}return"M"+pt(N-1,p[N-1])+u+d+"Z"};
+  s+=`<g class="fx"><path d="${poly(2)}" fill="var(--cone)" opacity=".16"/><path d="${poly(1)}" fill="var(--cone)" opacity=".25"/></g>`;
+  const A=p.slice(s0).map((v,i)=>(i?"L":"M")+pt(s0+i,v)).join("");
+  s+=`<path d="${A}" fill="none" stroke="var(--actual)" stroke-width="2" pathLength="1" class="ln"/>`;
+  const P=pred.map((v,i)=>(i?"L":"M")+pt(sp+i,v)).join("");
+  s+=`<path d="${P}" fill="none" stroke="var(--pred)" stroke-width="1.6" pathLength="1" class="ln"/>`;
+  s+=`<path d="M${pt(N-1,p[N-1])} L${pt(N,next)} L${pt(TOT,next)}" fill="none" stroke="var(--pred)" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+  s+=`<circle cx="${x(N)}" cy="${y(next)}" r="4.5" fill="var(--pred)"/>`;
+  s+=`<line id="cx" y1="${t}" y2="${H-b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  $("chart").innerHTML=s}
+$("chart").addEventListener("pointermove",e=>{
+  if(!V)return;const bb=$("chart").getBoundingClientRect(),X=(e.clientX-bb.left)/bb.width*900,{s0,p,D,sp,pred,next,sig}=V;
+  let i=Math.round(s0+(X-52)/(900-52-14)*(TOT-s0));i=Math.max(s0,Math.min(TOT,i));
+  const px=52+(900-66)*(i-s0)/(TOT-s0),c=$("cx");c.setAttribute("x1",px);c.setAttribute("x2",px);c.setAttribute("visibility","visible");
+  const day=dd(D[i],{day:"numeric",month:"short",year:"numeric"});let m;
+  if(i>N-1){const k=i-(N-1),e1=sig*Math.sqrt(k);m=day+" (day +"+k+"): likely between "+fmt(next-e1)+" and "+fmt(next+e1)+", almost surely within "+fmt(next-2*e1)+" to "+fmt(next+2*e1)}
+  else{m=day+": actual "+fmt(p[i]);m+=i>=sp?", model guessed "+fmt(pred[i-sp]):" (training period)"}
+  $("readout").textContent=m});
+$("chart").addEventListener("pointerleave",()=>{const c=$("cx");if(c)c.setAttribute("visibility","hidden")});
+Object.keys(START).forEach(k=>{const b=document.createElement("button");b.className="pill";b.textContent=k;b.setAttribute("role","radio");b.setAttribute("aria-checked",k==tk);
+  b.onclick=()=>{tk=k;document.querySelectorAll(".pill").forEach(x=>x.setAttribute("aria-checked",x==b));run()};$("pills").appendChild(b)});
+$("w").oninput=e=>$("wv").textContent=e.target.value+" days";
+$("s").oninput=e=>{$("sv").textContent=e.target.value+"%";run()};
+$("run").onclick=()=>{runId++;run()};
+run();
+</script>
+</body>
+</html>
