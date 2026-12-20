@@ -109,7 +109,7 @@ function draw(){
   const y=v=>t+(H-t-b)*(1-(v-lo)/(hi-lo)),pt=(i,v)=>x(i).toFixed(1)+" "+y(v).toFixed(1);
   let s=`<rect x="${x(sp)}" y="${t}" width="${x(N-1)-x(sp)}" height="${H-t-b}" fill="var(--zone)"/>`;
   s+=`<text x="${x(sp)+6}" y="${t+14}" font-size="11" fill="var(--muted)">Test days the model never saw</text>`;
-  s+=`<text x="${x(N-1)+6}" y="${H-b-6}" font-size="11" fill="var(--muted)">Next 10 days</text>`;
+  s+=`<text x="${W-rt-4}" y="${H-b-6}" text-anchor="end" font-size="11" fill="var(--muted)">Next 10 days</text>`;
   for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+=`<line x1="${l}" x2="${W-rt}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v)}</text>`}
   [0,.33,.66,1].forEach(f=>{const i=Math.round(s0+(N-1-s0)*f);s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${f==0?"start":f==1?"end":"middle"}" font-size="11" fill="var(--muted)">${dd(D[i],{month:"short",year:"2-digit"})}</text>`});
   const poly=m=>{let u="",d="";for(let k=1;k<=F;k++){const e=m*sig*Math.sqrt(k);u+=" L"+pt(N-1+k,next+e);d=" L"+pt(N-1+k,next-e)+d}return"M"+pt(N-1,p[N-1])+u+d+"Z"};
