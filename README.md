@@ -1,3 +1,4 @@
+<img width="2200" height="1902" alt="app-preview_1" src="https://github.com/user-attachments/assets/512fb125-535c-43da-bc2a-04c52741e607" />
 # Stock Price Predictor (LSTM)
 
 This machine learning project predicts the next-day closing price of a stock using an LSTM deep learning model.
