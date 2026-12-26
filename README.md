@@ -32,3 +32,20 @@ Change `STOCK` at the top of the script to use a different ticker.
 - **Test RMSE** and **MAE** measure prediction error in price units on the held-out period. Lower values are better.
 - **Naive baseline RMSE** uses the previous close as the prediction. Compare it with test RMSE to see whether the model improves on that baseline.
 - **Predicted next close** is a single estimate based on the most recent window of closes. It is uncertain and should not be used as trading advice.
+
+
+### Configuration
+
+The settings near the top of `stock_price_predictor.py` control the experiment.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `STOCK` | `AAPL` | Yahoo Finance ticker to download |
+| `START` | `2015-01-01` | Start of the historical data range |
+| `WINDOW` | `60` | Number of previous trading closes per input |
+| `TRAIN_SPLIT` | `0.8` | Fraction of observations reserved for training |
+| `EPOCHS` | `50` | Maximum training epochs |
+| `BATCH_SIZE` | `32` | Training batch size |
+| `SEED` | `42` | Random seed for TensorFlow |
+
+The end date is set to today automatically. Keep `TRAIN_SPLIT` between 0 and 1 and ensure the training portion contains more observations than `WINDOW`.
