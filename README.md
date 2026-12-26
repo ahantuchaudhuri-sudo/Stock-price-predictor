@@ -66,3 +66,16 @@ The end date is set to today automatically. Keep `TRAIN_SPLIT` between 0 and 1 a
 4. The chart compares one-step predictions with actual closes on the held-out period. The separate next-close estimate uses the latest available window.
 
 The held-out chart is not a multi-day forecast. Results can vary across tickers and time periods.
+
+
+### Optional virtual environment
+
+To isolate dependencies, create and activate a virtual environment before installing requirements. On macOS or Linux, run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+On Windows PowerShell, create the environment with `python -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1` before installing. Run `deactivate` when finished.
