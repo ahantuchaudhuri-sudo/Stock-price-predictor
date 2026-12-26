@@ -49,3 +49,10 @@ The settings near the top of `stock_price_predictor.py` control the experiment.
 | `SEED` | `42` | Random seed for TensorFlow |
 
 The end date is set to today automatically. Keep `TRAIN_SPLIT` between 0 and 1 and ensure the training portion contains more observations than `WINDOW`.
+
+
+### Troubleshooting
+
+- If Python cannot import a dependency, run `python -m pip install -r requirements.txt` using the same Python environment that runs the script.
+- If Yahoo Finance returns no data, check the ticker and date range in the settings, then retry when the data service is available.
+- If the script reports insufficient data, choose an earlier `START` date or reduce `WINDOW` while keeping enough observations for training.
