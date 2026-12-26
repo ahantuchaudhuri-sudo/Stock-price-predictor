@@ -56,3 +56,13 @@ The end date is set to today automatically. Keep `TRAIN_SPLIT` between 0 and 1 a
 - If Python cannot import a dependency, run `python -m pip install -r requirements.txt` using the same Python environment that runs the script.
 - If Yahoo Finance returns no data, check the ticker and date range in the settings, then retry when the data service is available.
 - If the script reports insufficient data, choose an earlier `START` date or reduce `WINDOW` while keeping enough observations for training.
+
+
+### How the evaluation works
+
+1. The script downloads adjusted closing prices from Yahoo Finance. Dates correspond to available trading sessions.
+2. It splits the observations chronologically using `TRAIN_SPLIT` and fits the scaler on the training portion.
+3. Each input contains `WINDOW` past closes and predicts the next observed close. Test windows can include earlier training observations.
+4. The chart compares one-step predictions with actual closes on the held-out period. The separate next-close estimate uses the latest available window.
+
+The held-out chart is not a multi-day forecast. Results can vary across tickers and time periods.
