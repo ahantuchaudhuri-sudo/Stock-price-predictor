@@ -79,3 +79,12 @@ python -m pip install -r requirements.txt
 ```
 
 On Windows PowerShell, create the environment with `python -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1` before installing. Run `deactivate` when finished.
+
+
+### Evaluation limitations
+
+The final test period is held out chronologically. Compare the LSTM and the previous-close baseline on the same dates and in the same price units. A low error alone does not establish an improvement over the baseline. Repeatedly selecting settings using test results makes that test less independent.
+
+Early stopping uses the last 10% of the supplied training samples for validation. The scaler is fitted on the full training portion, so validation observations influence its range. For a stricter validation experiment, fit the scaler only on the earlier training subset.
+
+Yahoo Finance adjusted closes can differ from prices traded on the day and may change after corporate actions or data corrections. One historical test period cannot establish future performance. Walk-forward evaluation can provide a broader historical check.
